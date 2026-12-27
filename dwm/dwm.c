@@ -3917,6 +3917,7 @@ manage(Window w, XWindowAttributes *wa)
 
 	// TODO this already happens in configure but not handled in configurenotify
 	if (noborder(c)) wc.border_width = 0;
+	else wc.border_width = c->bw;
 	XConfigureWindow(dpy, w, CWBorderWidth, &wc);
 	// fprintf(stderr, "manage: XSync\n");
 	// XSync(dpy, False);
