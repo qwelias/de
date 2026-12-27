@@ -2140,7 +2140,7 @@ void bar_util_update(void) {
 #pragma region bar_time
 static double time_width = 9;
 static char time_txt[21] = "  WEK DD MON HH:MM  ";
-static const char* calendar[] = { "st", "-tCALENDAR", "-g24x28", "-e", "bash", "-c", "echo ''; cal -3c1 | sed 's/^/  /'; exec sleep 100", NULL };
+static const char* calendar[] = { "st", "-tCALENDAR", "-g24x28", "-e", "bash", "-c", "echo ''; cal --color=always -3c1 | sed 's/^/  /'; exec sleep 100", NULL };
 static const char* times[] = { "st", "-tTIMES", "-g35x10", "-e", "bash", "-c", "echo''; ~/script/times.sh | sed 's/^/  /'; exec sleep 100", NULL };
 
 static int
@@ -3521,6 +3521,13 @@ drawbarwin(Bar *bar)
 }
 
 void
+drainevents(long evmask)
+{
+	XEvent ev;
+	while (XCheckMaskEvent(dpy, evmask, &ev));
+}
+
+void
 enternotify(XEvent *e)
 {
 	Client *c;
@@ -3911,8 +3918,8 @@ manage(Window w, XWindowAttributes *wa)
 	// TODO this already happens in configure but not handled in configurenotify
 	if (noborder(c)) wc.border_width = 0;
 	XConfigureWindow(dpy, w, CWBorderWidth, &wc);
-	fprintf(stderr, "manage: XSync\n");
-	XSync(drw->dpy, False);
+	// fprintf(stderr, "manage: XSync\n");
+	// XSync(dpy, False);
 }
 
 void
@@ -4307,7 +4314,7 @@ resizemouse(const Arg *arg)
 	} while (ev.type != ButtonRelease);
 
 	XUngrabPointer(dpy, CurrentTime);
-	while (XCheckMaskEvent(dpy, EnterWindowMask, &ev));
+	drainevents(EnterWindowMask);
 	if ((m = recttomon(c->x, c->y, c->w, c->h)) != selmon) {
 		sendmon(c, m);
 		selmon = m;
@@ -4324,7 +4331,6 @@ restack(Monitor *m)
 {
 	// fprintf(stderr, "restack\n");
 	Client *c, *f = NULL;
-	XEvent ev;
 	XWindowChanges wc;
 
 	drawbar(m);
@@ -4349,7 +4355,6 @@ restack(Monitor *m)
 				wc.sibling = c->win;
 			}
 	}
-	while (XCheckMaskEvent(dpy, EnterWindowMask, &ev));
 }
 
 void
@@ -4635,7 +4640,7 @@ dragmfact(const Arg *arg)
 	} while (ev.type != ButtonRelease);
 
 	XUngrabPointer(dpy, CurrentTime);
-	while (XCheckMaskEvent(dpy, EnterWindowMask, &ev));
+	drainevents(EnterWindowMask);
 }
 
 /* arg > 1.0 will set mfact absolutely */
