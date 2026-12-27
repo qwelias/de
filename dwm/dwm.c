@@ -448,7 +448,7 @@ static void dragmfact(const Arg *arg);
 static const char* tags[] = { "1", "2", "3", "4", "5" };
 static const int bartextvoffset = 0;
 static const unsigned int barhextra      = 10;   /* extra bar height to font height */
-static const unsigned int borderpx       = 1;   /* border pixel of windows */
+static const unsigned int borderpx       = 2;   /* border pixel of windows */
 static const unsigned int snap           = 32;  /* snap pixel */
 static const int showbar                 = 1;   /* 0 means no bar */
 static const int topbar                  = 1;   /* 0 means bottom bar */
@@ -3153,7 +3153,6 @@ clientmessage(XEvent *e)
 void
 configure(Client *c)
 {
-	// fprintf(stderr, "configure: %s\n", c->name);
 	XConfigureEvent ce;
 
 	ce.type = ConfigureNotify;
@@ -3165,11 +3164,13 @@ configure(Client *c)
 	ce.width = c->w;
 	ce.height = c->h;
 	ce.border_width = c->bw;
-	
+
 	if (noborder(c)) {
 		ce.border_width = 0;
+	} else {
+		ce.width  -= c->bw * 2;
+		ce.height -= c->bw * 2;
 	}
-	// fprintf(stderr, "configure: %s, border_width=%d\n", c->name, ce.border_width);
 
 	ce.above = None;
 	ce.override_redirect = False;
