@@ -217,6 +217,7 @@ typedef struct {
 typedef struct {
 	const char *symbol;
 	void (*arrange)(Monitor *);
+	int scheme;
 } Layout;
 
 typedef struct {
@@ -579,6 +580,7 @@ static const char *dmenucmd[] = {
 	NULL
 };
 static const char *termcmd[]  = { "st", NULL };
+static const char *thunarcmd[]  = { "thunar", NULL };
 
 static const char *brighter[] = { "brightnessctl", "set", "10%+", NULL };
 static const char *dimmer[]   = { "brightnessctl", "set", "10%-", NULL };
@@ -593,10 +595,10 @@ static const char *clicks[]  = { "clicks.sh", NULL };
 static const char *nodecmd[]  = { "st", "-tNODE_REPL", "-g70x20", "-e", "node", NULL };
 
 static const Layout layouts[] = {
-	/* symbol     arrange function */
-	{ "[ ]=",      tile },    /* first entry is default */
-	{ "><>",      NULL },    /* no layout function means floating behavior */
-	{ "[    ]",      monocle },
+	/* symbol     arrange function      clr scheme */
+	{ "[ ]=",     tile,                 SchemeNorm },    /* first entry is default */
+	{ "><>",      NULL,                 SchemeNorm },    /* no layout function means floating behavior */
+	{ "[    ]",   monocle,              SchemeSel },
 };
 static const Layout *layouts_swap[] = { &layouts[2], &layouts[0] };
 
@@ -645,6 +647,7 @@ static const Key keys[] = {
 	{ Mod4Mask,                       XK_n,                         spawn,                  {.v = nodecmd } },
 	{ Mod4Mask,                       XK_r,                         spawn,                  {.v = dmenucmd } },
 	{ Mod4Mask,                       XK_t,                         spawn,                  {.v = termcmd } },
+	{ Mod4Mask,                       XK_f,                         spawn,                  {.v = thunarcmd } },
 	{ Mod4Mask,                       XK_z,                         spawn,                  {.v = lock } },
 	{ Mod4Mask|ShiftMask,             XK_z,                         spawn,                  {.v = suspend } },
 	{ 0,                              XK_Print,                     spawn,                  {.v = maimss } },
@@ -2248,6 +2251,7 @@ int
 bar_ltsym_draw(Bar *bar, BarArg *a)
 {
 	int lpad = (bar_ltsym_width_fonth*fonth - drw_fontset_getwidth(drw, bar->mon->ltsymbol, 0)) / 2;
+	drw_setscheme(drw, scheme[bar->mon->lt[bar->mon->sellt]->scheme]);
 	return drw_text(drw, a->x, a->y, a->w, a->h, lpad, bar->mon->ltsymbol, 0, 0);
 }
 
