@@ -256,7 +256,6 @@ typedef struct {
 } Key;
 
 struct Monitor {
-	char ltsymbol[16];
 	float mfact;
 	int nmaster;
 	int num;
@@ -565,8 +564,8 @@ static const float mfact     = 0.66; /* factor of master area size [0.05..0.95] 
 static const int nmaster     = 1;    /* number of clients in master area */
 static const int resizehints = 0;    /* 1 means respect size hints in tiled resizals */
 static const int lockfullscreen = 1; /* 1 will force focus on the fullscreen window */
-static const int refreshrate_resize = 12;  /* refresh rate (per second) for client resize */
-static const int refreshrate_dragmfact = 12; /* refresh rate (per second) for dragmfact */
+static const int refreshrate_resize = 15;  /* refresh rate (per second) for client resize */
+static const int refreshrate_dragmfact = 15; /* refresh rate (per second) for dragmfact */
 
 static char dmenumon[8]; /* component of dmenucmd, manipulated in spawn() */
 static const char *dmenucmd[] = {
@@ -596,8 +595,8 @@ static const char *nodecmd[]  = { "st", "-tNODE_REPL", "-g70x20", "-e", "node", 
 
 static const Layout layouts[] = {
 	/* symbol     arrange function      clr scheme */
-	{ "[ ]=",     tile,                 SchemeNorm },    /* first entry is default */
-	{ "><>",      NULL,                 SchemeNorm },    /* no layout function means floating behavior */
+	{ "[ ] =",     tile,                 SchemeNorm },    /* first entry is default */
+	{ "><>",      NULL,                 SchemeUrg },    /* no layout function means floating behavior */
 	{ "[    ]",   monocle,              SchemeSel },
 };
 static const Layout *layouts_swap[] = { &layouts[2], &layouts[0] };
@@ -2250,9 +2249,9 @@ bar_ltsym_width(Bar *bar, BarArg *a)
 int
 bar_ltsym_draw(Bar *bar, BarArg *a)
 {
-	int lpad = (bar_ltsym_width_fonth*fonth - drw_fontset_getwidth(drw, bar->mon->ltsymbol, 0)) / 2;
+	int lpad = (bar_ltsym_width_fonth*fonth - drw_fontset_getwidth(drw, bar->mon->lt[bar->mon->sellt]->symbol, 0)) / 2;
 	drw_setscheme(drw, scheme[bar->mon->lt[bar->mon->sellt]->scheme]);
-	return drw_text(drw, a->x, a->y, a->w, a->h, lpad, bar->mon->ltsymbol, 0, 0);
+	return drw_text(drw, a->x, a->y, a->w, a->h, lpad, bar->mon->lt[bar->mon->sellt]->symbol, 0, 0);
 }
 
 int
@@ -2891,7 +2890,6 @@ arrange(Monitor *m)
 void
 arrangemon(Monitor *m)
 {
-	snprintf(m->ltsymbol, sizeof(m->ltsymbol), "%s", m->lt[m->sellt]->symbol);
 	if (m->lt[m->sellt]->arrange)
 		m->lt[m->sellt]->arrange(m);
 }
@@ -3298,7 +3296,6 @@ createmon(void)
 	m->num = mi;
 	m->lt[0] = &layouts[0];
 	m->lt[1] = &layouts[1 % LENGTH(layouts)];
-	snprintf(m->ltsymbol, sizeof(m->ltsymbol), "%s", layouts[0].symbol);
 
 	/* Derive the number of bars for this monitor based on bar rules */
 	for (n = -1, i = 0; i < LENGTH(barrules); i++) {
@@ -4531,7 +4528,6 @@ setlayout(const Arg *arg)
 	}
 
 	grabkeys();
-	snprintf(selmon->ltsymbol, sizeof(selmon->ltsymbol), "%s", selmon->lt[selmon->sellt]->symbol);
 
 	if (selmon->sel) {
 		arrange(selmon->sel->mon);
@@ -5419,14 +5415,7 @@ tile(Monitor *m)
 void
 monocle(Monitor *m)
 {
-	unsigned int n = 0;
 	Client *c;
-
-	for (c = m->clients; c; c = c->next)
-		if (ISVISIBLE(c))
-			n++;
-	if (n > 0 && n < 100) /* override layout symbol */
-		snprintf(m->ltsymbol, sizeof m->ltsymbol, "[ %d ]", n);
 
 	for (c = nexttiled(m->clients); c; c = nexttiled(c->next))
 		resize(c, m->wx, m->wy, m->ww, m->wh, 0);
