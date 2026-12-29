@@ -3650,6 +3650,7 @@ focusstack(const Arg *arg)
 	if (c) {
 		focus(c);
 		restack(selmon);
+		XWarpPointer(dpy, None, c->win, 0, 0, 0, 0, c->w/2, c->h/2);
 		// fprintf(stderr, "focusstack: XSync\n");
 		XSync(dpy, False);
 	}
@@ -4894,7 +4895,6 @@ spawn_capture(const Arg *arg, char *output, ssize_t output_size)
 void
 tag(const Arg *arg)
 {
-
 	if (selmon->sel && arg->ui & TAGMASK) {
 		selmon->sel->tags = arg->ui & TAGMASK;
 		arrange(selmon);
@@ -5287,6 +5287,9 @@ view(const Arg *arg)
 		selmon->tagset[selmon->seltags] = arg->ui & TAGMASK;
 	arrange(selmon);
 	focus(NULL);
+	if (selmon->sel) {
+		XWarpPointer(dpy, None, selmon->sel->win, 0, 0, 0, 0, selmon->sel->w/2, selmon->sel->h/2);
+	}
 	drawbars();
 	// fprintf(stderr, "view: XSync\n");
 	XSync(dpy, False);
