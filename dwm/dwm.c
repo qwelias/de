@@ -171,7 +171,7 @@ enum {
 #pragma endregion enums
 
 #pragma region structs
-typedef union {
+typedef struct {
 	int i;
 	unsigned int ui;
 	float f;
@@ -691,24 +691,21 @@ static const Key keys[] = {
 /* click can be ClkTagBar, ClkLtSymbol, ClkStatusText, ClkWinTitle, ClkClientWin, or ClkRootWin */
 static const Button buttons[] = {
 	/* click                event mask           button             function        argument */
-	{ ClkLtSymbol,          0,                     Button4,         focusstack,     {.i = -1 } },
-	{ ClkLtSymbol,          0,                     Button5,         focusstack,     {.i = +1 } },
 	{ ClkLtSymbol,          0,                     Button1,         swaplayout,     {.v = &layouts_swap } },
-	{ ClkLtSymbol,          0,                     Button3,         swaplayout,     {.v = &layouts_swap } },
 	{ ClkWinTitle,          0,                     Button1,         moveorplace,    {.i = 1} },
 	{ ClkWinTitle,          0,                     Button2,         killclient,     {0} },
 	{ ClkWinTitle,          0,                     Button3,         resizemouse,    {0} },
-	{ ClkWinTitle,          0,                     Button4,         focusstack,     {.i = -1} },
-	{ ClkWinTitle,          0,                     Button5,         focusstack,     {.i = +1} },
+	{ ClkWinTitle,          0,                     Button4,         focusstack,     {.i = -1, .v = &(int){ 1 } } },
+	{ ClkWinTitle,          0,                     Button5,         focusstack,     {.i = +1, .v = &(int){ 1 } } },
 	{ ClkClientWin,         Mod4Mask|Mod1Mask,     Button3,         spawn,          { .v = clicks } },
 	{ ClkClientWin,         Mod4Mask,              Button1,         moveorplace,    {.i = 1} },
 	{ ClkClientWin,         Mod4Mask,              Button2,         killclient,     {0} },
 	{ ClkClientWin,         Mod4Mask,              Button3,         resizemouse,    {0} },
 	{ ClkClientWin,         Mod4Mask|ShiftMask,    Button1,         dragmfact,      {0} },
-	{ ClkTagBar,            0,                     Button1,         view,           {0} },
+	{ ClkTagBar,            0,                     Button1,         view,           { .i = 0, .v = &(int){ 1 } } },
 	{ ClkTagBar,            0,                     Button3,         toggleview,     {0} },
-	{ ClkTagBar,            0,                     Button4,         shiftview,      { .i = -1 } },
-	{ ClkTagBar,            0,                     Button5,         shiftview,      { .i = +1 } },
+	{ ClkTagBar,            0,                     Button4,         shiftview,      { .i = -1, .v = &(int){ 1 } } },
+	{ ClkTagBar,            0,                     Button5,         shiftview,      { .i = +1, .v = &(int){ 1 } } },
 	{ ClkTagBar,            ShiftMask,             Button4,         shifttag,       { .i = -1 } },
 	{ ClkTagBar,            ShiftMask,             Button5,         shifttag,       { .i = +1 } },
 	{ ClkTagBar,            Mod4Mask,              Button1,         tag,            {0} },
@@ -2849,6 +2846,7 @@ shiftview(const Arg *arg)
 		// fprintf(stderr, "shiftview: ctags %d \n", ctags);
 		for (c = selmon->clients; c; c = c->next) {
 			if (c->tags & ctags) {
+				next.v = arg->v;
 				view(&next);
 				return;
 			}
@@ -2996,11 +2994,9 @@ buttonpress(XEvent *e)
 			buttons[i].button == ev->button &&
 			CLEANMASK(buttons[i].mask) == CLEANMASK(ev->state)
 		) {
-			buttons[i].func(
-				(
-					click == ClkTagBar
-				) && buttons[i].arg.i == 0 ? &arg : &buttons[i].arg
-			);
+			if (click == ClkTagBar && buttons[i].arg.i == 0) arg.v = buttons[i].arg.v;
+			else arg = buttons[i].arg;
+			buttons[i].func(&arg);
 		}
 	}
 
@@ -3651,7 +3647,7 @@ focusstack(const Arg *arg)
 	if (c) {
 		focus(c);
 		restack(selmon);
-		XWarpPointer(dpy, None, c->win, 0, 0, 0, 0, c->w/2, c->h/2);
+		if (!arg->v) XWarpPointer(dpy, None, c->win, 0, 0, 0, 0, c->w/2, c->h/2);
 		// fprintf(stderr, "focusstack: XSync\n");
 		XSync(dpy, False);
 	}
@@ -5288,7 +5284,7 @@ view(const Arg *arg)
 		selmon->tagset[selmon->seltags] = arg->ui & TAGMASK;
 	arrange(selmon);
 	focus(NULL);
-	if (selmon->sel) {
+	if (selmon->sel && !arg->v) {
 		XWarpPointer(dpy, None, selmon->sel->win, 0, 0, 0, 0, selmon->sel->w/2, selmon->sel->h/2);
 	}
 	drawbars();
