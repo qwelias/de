@@ -545,6 +545,7 @@ static const Rule rules[] = {
 	 *	WM_WINDOW_ROLE(STRING) = role
 	 *	_NET_WM_WINDOW_TYPE(ATOM) = wintype
 	 */
+	{ .monitor = -1, .title = " is sharing your screen.", .isfloating = 1, .tags = 1 << 4 },
 	{ .monitor = -1, .title = "DevTools", .isfloating = 1 },
 	{ .monitor = -1, .title = "WIREMIX", .isfloating = 1 },
 	{ .monitor = -1, .title = "CALENDAR", .isfloating = 1 },
