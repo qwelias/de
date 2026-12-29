@@ -1713,6 +1713,7 @@ floatpos(const Arg *arg)
 
 	XRaiseWindow(dpy, c->win);
 	XWarpPointer(dpy, None, c->win, 0, 0, 0, 0, c->w/2, c->h/2);
+	XSync(dpy, False);
 }
 #pragma endregion floatpos
 
@@ -1779,7 +1780,7 @@ bar_systray_draw(Bar *bar, BarArg *a)
 		XSetSelectionOwner(dpy, netatom[NetSystemTray], systray->win, CurrentTime);
 		if (XGetSelectionOwner(dpy, netatom[NetSystemTray]) == systray->win) {
 			sendevent(root, xatom[Manager], StructureNotifyMask, CurrentTime, netatom[NetSystemTray], systray->win, 0, 0);
-			fprintf(stderr, "bar_systray_draw: XSync\n");
+			// fprintf(stderr, "bar_systray_draw: XSync\n");
 			XSync(dpy, False);
 		} else {
 			fprintf(stderr, "dwm: unable to obtain system tray.\n");
@@ -2229,7 +2230,7 @@ loop_init(void *arg)
 
 		if (loop_runupdates(0)) {
 			drawbars();
-			fprintf(stderr, "loop_init: XSync\n");
+			// fprintf(stderr, "loop_init: XSync\n");
 			XSync(dpy, False);
 		}
 	}
@@ -2951,7 +2952,7 @@ buttonpress(XEvent *e)
 		selmon = m;
 		focus(NULL);
 		drawbars();
-		fprintf(stderr, "buttonpress: XSync\n");
+		// fprintf(stderr, "buttonpress: XSync\n");
 		XSync(drw->dpy, False);
 	}
 
@@ -2981,7 +2982,7 @@ buttonpress(XEvent *e)
 	if (click == ClkRootWin && (c = wintoclient(ev->window))) {
 		focus(c);
 		restack(selmon);
-		fprintf(stderr, "buttonpress: XSync\n");
+		// fprintf(stderr, "buttonpress: XSync\n");
 		XSync(dpy, False);
 		XAllowEvents(dpy, ReplayPointer, CurrentTime);
 		click = ClkClientWin;
@@ -3051,7 +3052,6 @@ cleanup(void)
 	XSync(dpy, False);
 	XSetInputFocus(dpy, PointerRoot, RevertToPointerRoot, CurrentTime);
 	XDeleteProperty(dpy, root, netatom[NetActiveWindow]);
-
 }
 
 void
@@ -3147,8 +3147,10 @@ clientmessage(XEvent *e)
 			XSync(dpy, False);
 		}
 	} else if (cme->message_type == netatom[NetActiveWindow]) {
-		if (c != selmon->sel && !c->isurgent)
+		if (c != selmon->sel && !c->isurgent) {
 			seturgent(c, 1);
+			XSync(dpy, False);
+		}
 	}
 }
 
@@ -3207,7 +3209,7 @@ configurenotify(XEvent *e)
 			arrange(NULL);
 			focus(NULL);
 			drawbars();
-			fprintf(stderr, "togglconfigurenotify: XSync\n");
+			// fprintf(stderr, "togglconfigurenotify: XSync\n");
 			XSync(drw->dpy, False);
 		}
 	}
@@ -3274,7 +3276,7 @@ configurerequest(XEvent *e)
 		wc.stack_mode = ev->detail;
 		XConfigureWindow(dpy, ev->window, ev->value_mask, &wc);
 	}
-	fprintf(stderr, "configurerequest: XSync\n");
+	// fprintf(stderr, "configurerequest: XSync\n");
 	XSync(dpy, False);
 }
 
@@ -3547,7 +3549,7 @@ enternotify(XEvent *e)
 		return;
 	focus(c);
 	restack(m);
-	fprintf(stderr, "enternoify: XSync\n");
+	// fprintf(stderr, "enternoify: XSync\n");
 	XSync(dpy, False);
 }
 
@@ -3560,7 +3562,7 @@ expose(XEvent *e)
 
 	if (ev->count == 0 && (m = wintomon(ev->window))) {
 		drawbar(m);
-		fprintf(stderr, "expose: XSync\n");
+		// fprintf(stderr, "expose: XSync\n");
 		XSync(drw->dpy, False);
 	}
 }
@@ -3616,7 +3618,7 @@ focusmon(const Arg *arg)
 	selmon = m;
 	focus(NULL);
 	drawbars();
-	fprintf(stderr, "focusmon: XSync\n");
+	// fprintf(stderr, "focusmon: XSync\n");
 	XSync(drw->dpy, False);
 }
 
@@ -3645,7 +3647,7 @@ focusstack(const Arg *arg)
 	if (c) {
 		focus(c);
 		restack(selmon);
-		fprintf(stderr, "focusstack: XSync\n");
+		// fprintf(stderr, "focusstack: XSync\n");
 		XSync(dpy, False);
 	}
 }
@@ -3786,7 +3788,7 @@ incnmaster(const Arg *arg)
 {
 	selmon->nmaster = MAX(selmon->nmaster + arg->i, 0);
 	arrange(selmon);
-	fprintf(stderr, "incnmaster: XSync\n");
+	// fprintf(stderr, "incnmaster: XSync\n");
 	XSync(dpy, False);
 }
 
@@ -3825,7 +3827,7 @@ killclient(const Arg *arg)
 		XSetErrorHandler(xerrordummy);
 		XSetCloseDownMode(dpy, DestroyAll);
 		XKillClient(dpy, c->win);
-		fprintf(stderr, "killclient: XSync\n");
+		// fprintf(stderr, "killclient: XSync\n");
 		XSync(dpy, False);
 		XSetErrorHandler(xerror);
 		XUngrabServer(dpy);
@@ -3921,8 +3923,6 @@ manage(Window w, XWindowAttributes *wa)
 	if (noborder(c)) wc.border_width = 0;
 	else wc.border_width = c->bw;
 	XConfigureWindow(dpy, w, CWBorderWidth, &wc);
-	// fprintf(stderr, "manage: XSync\n");
-	// XSync(dpy, False);
 }
 
 void
@@ -4016,7 +4016,7 @@ motionnotify(XEvent *e)
 		selmon = m;
 		focus(NULL);
 		drawbars();
-		fprintf(stderr, "moutionnotify: XSync\n");
+		// fprintf(stderr, "moutionnotify: XSync\n");
 		XSync(drw->dpy, False);
 	}
 	mon = m;
@@ -4036,7 +4036,7 @@ movemouse(const Arg *arg)
 	if (c->isfullscreen) /* no support moving fullscreen windows by mouse */
 		return;
 	restack(selmon);
-	fprintf(stderr, "movemouse: XSync\n");
+	// fprintf(stderr, "movemouse: XSync\n");
 	XSync(dpy, False);
 	nx = ocx = c->x;
 	ny = ocy = c->y;
@@ -4084,14 +4084,13 @@ movemouse(const Arg *arg)
 		selmon = m;
 		focus(NULL);
 		drawbars();
-		fprintf(stderr, "movemouse: XSync\n");
-		XSync(drw->dpy, False);
 	}
 	ignoreconfigurerequests = 0;
-
+	
 	if (!lasttime) {
 		togglefloating(NULL);
 	}
+	XSync(dpy, False);
 }
 
 Client *
@@ -4248,8 +4247,6 @@ resizeclient(Client *c, int x, int y, int w, int h)
 	// fprintf(stderr, "resizeclient: %s, border_width=%d, height=%d, h=%d, width=%d, w=%d\n", c->name, wc.border_width, wc.height, h, wc.width, w);
 	XConfigureWindow(dpy, c->win, CWX|CWY|CWWidth|CWHeight|CWBorderWidth, &wc);
 	configure(c);
-	fprintf(stderr, "resizeclient: XSync\n");
-	XSync(dpy, False);
 }
 
 void
@@ -4269,8 +4266,6 @@ resizemouse(const Arg *arg)
 	if (c->isfullscreen) /* no support resizing fullscreen windows by mouse */
 		return;
 	restack(selmon);
-	fprintf(stderr, "resizemouse: XSync\n");
-	XSync(dpy, False);
 	nx = ocx = c->x;
 	ny = ocy = c->y;
 	nh = c->h;
@@ -4323,9 +4318,8 @@ resizemouse(const Arg *arg)
 		selmon = m;
 		focus(NULL);
 		drawbars();
-		fprintf(stderr, "resizemouse: XSync\n");
-		XSync(drw->dpy, False);
 	}
+	XSync(dpy, False);
 	ignoreconfigurerequests = 0;
 }
 
@@ -4534,7 +4528,7 @@ setlayout(const Arg *arg)
 	} else {
 		drawbar(selmon);
 	}
-	fprintf(stderr, "setlayout: XSync\n");
+	// fprintf(stderr, "setlayout: XSync\n");
 	XSync(drw->dpy, False);
 }
 
@@ -4658,7 +4652,7 @@ setmfact(const Arg *arg)
 		return;
 	selmon->mfact = f;
 	arrange(selmon);
-	fprintf(stderr, "setmfact: XSync\n");
+	// fprintf(stderr, "setmfact: XSync\n");
 	XSync(dpy, False);
 }
 
@@ -4769,7 +4763,7 @@ setup(void)
 	grabkeys();
 	focus(NULL);
 	drawbars();
-	fprintf(stderr, "setup: XSync\n");
+	// fprintf(stderr, "setup: XSync\n");
 	XSync(drw->dpy, False);
 }
 
@@ -4902,7 +4896,7 @@ tag(const Arg *arg)
 		focus(NULL);
 		drawbars();
 	}
-	fprintf(stderr, "tag: XSync\n");
+	// fprintf(stderr, "tag: XSync\n");
 	XSync(drw->dpy, False);
 }
 
@@ -4915,7 +4909,7 @@ tagmon(const Arg *arg)
 		return;
 	dest = dirtomon(arg->i);
 	sendmon(c, dest);
-	fprintf(stderr, "tagmon: XSync\n");
+	// fprintf(stderr, "tagmon: XSync\n");
 	XSync(dpy, False);
 }
 
@@ -4930,7 +4924,7 @@ togglebar(const Arg *arg)
 	if (!selmon->showbar && systray)
 		XMoveWindow(dpy, systray->win, -32000, -32000);
 	arrange(selmon);
-	fprintf(stderr, "togglebar: XSync\n");
+	// fprintf(stderr, "togglebar: XSync\n");
 	XSync(dpy, False);
 }
 
@@ -4954,7 +4948,7 @@ togglefloating(const Arg *arg)
 		resize(c, c->x, c->y, c->w, c->h, 0);
 	}
 	arrange(c->mon);
-	fprintf(stderr, "togglefloating: XSync\n");
+	// fprintf(stderr, "togglefloating: XSync\n");
 	XSync(dpy, False);
 }
 
@@ -4972,7 +4966,7 @@ toggletag(const Arg *arg)
 		focus(NULL);
 		drawbars();
 	}
-	fprintf(stderr, "toggletag: XSync\n");
+	// fprintf(stderr, "toggletag: XSync\n");
 	XSync(drw->dpy, False);
 }
 
@@ -4988,7 +4982,7 @@ toggleview(const Arg *arg)
 		focus(NULL);
 		drawbars();
 	}
-	fprintf(stderr, "toggleview: XSync\n");
+	// fprintf(stderr, "toggleview: XSync\n");
 	XSync(drw->dpy, False);
 }
 
@@ -5052,8 +5046,8 @@ resizerequest(XEvent *e)
 	if ((i = wintosystrayicon(ev->window))) {
 		updatesystrayicongeom(i, ev->width, ev->height);
 		drawbarwin(systray->bar);
-		fprintf(stderr, "resizerequest: XSync\n");
-		XSync(drw->dpy, False);
+		// fprintf(stderr, "resizerequest: XSync\n");
+		XSync(dpy, False);
 	}
 }
 
@@ -5075,8 +5069,8 @@ unmapnotify(XEvent *e)
 		XMapRaised(dpy, c->win);
 		removesystrayicon(c);
 		drawbarwin(systray->bar);
-		fprintf(stderr, "unmapnotify: XSync\n");
-		XSync(drw->dpy, False);
+		// fprintf(stderr, "unmapnotify: XSync\n");
+		XSync(dpy, False);
 	}
 }
 
@@ -5286,8 +5280,8 @@ view(const Arg *arg)
 	arrange(selmon);
 	focus(NULL);
 	drawbars();
-	fprintf(stderr, "view: XSync\n");
-	XSync(drw->dpy, False);
+	// fprintf(stderr, "view: XSync\n");
+	XSync(dpy, False);
 }
 
 Client *
@@ -5367,9 +5361,9 @@ zoom(const Arg *arg)
 	if (!c) return;
 	if (!c->mon->lt[c->mon->sellt]->arrange || c->isfloating) return;
 
-	// if (c == nexttiled(selmon->clients) && !(c = nexttiled(c->next))) return;
 	pop(c);
-	fprintf(stderr, "zoom: XSync\n");
+	XWarpPointer(dpy, None, c->win, 0, 0, 0, 0, c->w/2, c->h/2);
+	// fprintf(stderr, "zoom: XSync\n");
 	XSync(dpy, False);
 }
 
@@ -5461,7 +5455,7 @@ placemouse(const Arg *arg)
 	if (c->isfullscreen) /* no support placing fullscreen windows by mouse */
 		return;
 	restack(selmon);
-	fprintf(stderr, "placemouse: XSync\n");
+	// fprintf(stderr, "placemouse: XSync\n");
 	XSync(dpy, False);
 	prevr = c;
 	if (XGrabPointer(dpy, root, False, MOUSEMASK, GrabModeAsync, GrabModeAsync,
@@ -5529,7 +5523,7 @@ placemouse(const Arg *arg)
 				if (c->mon != r->mon) {
 					arrangemon(c->mon);
 					c->tags = r->mon->tagset[r->mon->seltags];
-					fprintf(stderr, "placemouse: XSync\n");
+					// fprintf(stderr, "placemouse: XSync\n");
 					XSync(dpy, False);
 				}
 
@@ -5551,7 +5545,7 @@ placemouse(const Arg *arg)
 
 				attachstack(c);
 				arrangemon(r->mon);
-				fprintf(stderr, "placemouse: XSync\n");
+				// fprintf(stderr, "placemouse: XSync\n");
 				XSync(dpy, False);
 				prevr = r;
 				prevattachmode = attachmode;
@@ -5582,7 +5576,7 @@ placemouse(const Arg *arg)
 	if (!lasttime) {
 		togglefloating(NULL);
 	}
-	fprintf(stderr, "placemouse: XSync\n");
+	// fprintf(stderr, "placemouse: XSync\n");
 	XSync(dpy, False);
 }
 
