@@ -3089,7 +3089,7 @@ clientmessage(XEvent *e)
 
 	if (cme->message_type == wmatom[WMStatusRedraw]) {
 		drawbars();
-		fprintf(stderr, "clientmessage: XSync 1\n");
+		// fprintf(stderr, "clientmessage: XSync 1\n");
 		XSync(drw->dpy, False);
 		return;
 	}
@@ -3127,7 +3127,7 @@ clientmessage(XEvent *e)
 			swa.background_pixel = scheme[SchemeNorm][ColBg].pixel;
 			XChangeWindowAttributes(dpy, c->win, CWBackPixel, &swa);
 			sendevent(c->win, xatom[Xembed], StructureNotifyMask, CurrentTime, XEMBED_EMBEDDED_NOTIFY, 0 , systray->win, XEMBED_EMBEDDED_VERSION);
-			fprintf(stderr, "clientmessage: XSync 2\n");
+			// fprintf(stderr, "clientmessage: XSync 2\n");
 			XSync(dpy, False);
 			setclientstate(c, NormalState);
 		}
@@ -3143,7 +3143,7 @@ clientmessage(XEvent *e)
 				|| (cme->data.l[0] == 2 /* _NET_WM_STATE_TOGGLE */
 				&& !c->isfullscreen
 			)));
-			fprintf(stderr, "clientmessage: XSync 3\n");
+			// fprintf(stderr, "clientmessage: XSync 3\n");
 			XSync(dpy, False);
 		}
 	} else if (cme->message_type == netatom[NetActiveWindow]) {
@@ -4155,7 +4155,7 @@ propertynotify(XEvent *e)
 		XFlush(drw->dpy);
 	} else if ((ev->window == root) && (ev->atom == XA_WM_NAME)) {
 		drawbars();
-		fprintf(stderr, "propertynotify: XSync 2 %d\n", ev->type);
+		// fprintf(stderr, "propertynotify: XSync 2 %d\n", ev->type);
 		XSync(drw->dpy, False);
 	} else if (ev->state == PropertyDelete) {
 		return; /* ignore */
@@ -4168,7 +4168,7 @@ propertynotify(XEvent *e)
 				&& (c->isfloating = (wintoclient(trans)) != NULL)
 			) {
 				arrange(c->mon);
-				fprintf(stderr, "propertynotify: XSync 3 %d\n", ev->type);
+				// fprintf(stderr, "propertynotify: XSync 3 %d\n", ev->type);
 				XSync(dpy, False);
 			}
 			break;
@@ -4179,7 +4179,7 @@ propertynotify(XEvent *e)
 			updatewmhints(c);
 			if (c->isurgent) {
 				drawbars();
-				fprintf(stderr, "propertynotify: XSync 3 %d\n", ev->type);
+				// fprintf(stderr, "propertynotify: XSync 3 %d\n", ev->type);
 				XSync(drw->dpy, False);
 			}
 			break;
@@ -4188,7 +4188,7 @@ propertynotify(XEvent *e)
 			updatetitle(c);
 			if (c == c->mon->sel) {
 				drawbar(c->mon);
-				fprintf(stderr, "propertynotify: XSync 4 %d\n", ev->type);
+				// fprintf(stderr, "propertynotify: XSync 4 %d\n", ev->type);
 				XSync(drw->dpy, False);
 			}
 		}
