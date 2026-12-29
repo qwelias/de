@@ -3334,13 +3334,15 @@ destroynotify(XEvent *e)
 	Client *c;
 	XDestroyWindowEvent *ev = &e->xdestroywindow;
 
-	if ((c = wintoclient(ev->window)))
+	if ((c = wintoclient(ev->window))) {
 		unmanage(c, 1);
+		XSync(dpy, False);
+	}
 	else if (showsystray && (c = wintosystrayicon(ev->window))) {
 		removesystrayicon(c);
 		drawbarwin(systray->bar);
-		fprintf(stderr, "destroynotify: XSync\n");
-		XSync(drw->dpy, False);
+		// fprintf(stderr, "destroynotify: XSync\n");
+		XSync(dpy, False);
 	}
 }
 
@@ -3946,14 +3948,15 @@ maprequest(XEvent *e)
 	if (showsystray && systray && (i = wintosystrayicon(ev->window))) {
 		sendevent(i->win, xatom[Xembed], StructureNotifyMask, CurrentTime, XEMBED_WINDOW_ACTIVATE, 0, systray->win, XEMBED_EMBEDDED_VERSION);
 		drawbarwin(systray->bar);
-		fprintf(stderr, "maprequest: XSync\n");
-		XSync(drw->dpy, False);
+		// fprintf(stderr, "maprequest: XSync\n");
+		XSync(dpy, False);
 	}
-
-	if (!XGetWindowAttributes(dpy, ev->window, &wa) || wa.override_redirect)
-		return;
-	if (!wintoclient(ev->window))
+	
+	if (!XGetWindowAttributes(dpy, ev->window, &wa) || wa.override_redirect) return;
+	if (!wintoclient(ev->window)) {
 		manage(ev->window, &wa);
+		XSync(dpy, False);
+	}
 }
 
 void
@@ -4401,6 +4404,7 @@ scan(void)
 				manage(wins[i], &wa);
 		}
 		XFree(wins);
+		XSync(dpy, False);
 	}
 }
 
@@ -5022,8 +5026,9 @@ unmanage(Client *c, int destroyed)
 		XUngrabButton(dpy, AnyButton, AnyModifier, c->win);
 		if (!HIDDEN(c))
 			setclientstate(c, WithdrawnState);
-		fprintf(stderr, "unmanage: XSync\n");
-		XSync(dpy, False);
+		// TODO XSync 
+		// fprintf(stderr, "unmanage: XSync\n");
+		// XSync(dpy, False);
 		XSetErrorHandler(xerror);
 		XUngrabServer(dpy);
 	}
@@ -5033,8 +5038,9 @@ unmanage(Client *c, int destroyed)
 	focus(NULL);
 	drawbars();
 	updateclientlist();
-	fprintf(stderr, "unmanage: XSync\n");
-	XSync(drw->dpy, False);
+	// TODO XSync
+	// fprintf(stderr, "unmanage: XSync\n");
+	// XSync(drw->dpy, False);
 }
 
 void
@@ -5059,10 +5065,11 @@ unmapnotify(XEvent *e)
 	XUnmapEvent *ev = &e->xunmap;
 
 	if ((c = wintoclient(ev->window))) {
-		if (ev->send_event)
-			setclientstate(c, WithdrawnState);
-		else
+		if (ev->send_event) setclientstate(c, WithdrawnState);
+		else {
 			unmanage(c, 0);
+			XSync(dpy, False);
+		}
 	} else if (showsystray && (c = wintosystrayicon(ev->window))) {
 		/* KLUDGE! sometimes icons occasionally unmap their windows, but do
 		 * _not_ destroy them. We map those windows back */
