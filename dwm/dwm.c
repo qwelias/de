@@ -2253,6 +2253,17 @@ bar_ltsym_click(Bar *bar, Arg *arg, BarArg *a)
 
 #pragma region bar_tags
 static double bar_tags_width_fonth = 1.8;
+static int last_bar_tags_x = 0;
+
+static int get_bar_tag_by_x(int x) {
+	int tag;
+	x = x - last_bar_tags_x;
+	if (x < 0) return -1;
+
+	tag = x / (fonth * bar_tags_width_fonth);
+	if (tag >= LENGTH(tags)) return -1;
+	return 1 << tag;
+}
 
 static int
 bar_tags_width(Bar *bar, BarArg *a)
@@ -2265,6 +2276,7 @@ bar_tags_draw(Bar *bar, BarArg *a)
 {
 	int invert;
 	int w, lpad, x = a->x;
+	last_bar_tags_x = x;
 	unsigned int i, occ = 0, urg = 0;
 	const char *icon;
 	Client *c;
@@ -5360,7 +5372,7 @@ recttoclient(int x, int y, int w, int h, int include_floating)
 static void
 placemouse(const Arg *arg)
 {
-	int x, y, px, py, ocx, ocy, nx = -9999, ny = -9999, freemove = 0;
+	int x, y, px, py, ocx, ocy, ntag = -1, nx = -9999, ny = -9999, freemove = 0;
 	Client *c, *r = NULL, *at, *prevr;
 	Monitor *m;
 	XEvent ev;
@@ -5431,7 +5443,7 @@ placemouse(const Arg *arg)
 				break;
 
 			if ((((float)(r->y + r->h - py) / r->h) > ((float)(r->x + r->w - px) / r->w)
-			    	&& (abs(r->y - py) < r->h / 2)) || (abs(r->x - px) < r->w / 2))
+					&& (abs(r->y - py) < r->h / 2)) || (abs(r->x - px) < r->w / 2))
 				attachmode = 1; // above
 			else
 				attachmode = 0; // below
@@ -5474,27 +5486,31 @@ placemouse(const Arg *arg)
 	} while (ev.type != ButtonRelease);
 	XUngrabPointer(dpy, CurrentTime);
 
-	if ((m = recttomon(ev.xmotion.x, ev.xmotion.y, 1, 1)) && m != c->mon) {
-		detach(c);
-		detachstack(c);
-		arrangemon(c->mon);
-		c->mon = m;
-		c->tags = m->tagset[m->seltags];
-		attach(c);
-		attachstack(c);
-		selmon = m;
-	}
-
-	focus(c);
-	c->beingmoved = 0;
-
-	if (nx != -9999)
-		resize(c, nx, ny, c->w, c->h, 0);
-	arrangemon(c->mon);
-
 	if (!lasttime) {
 		togglefloating(NULL);
+	} else {
+		if ((m = recttomon(ev.xmotion.x, ev.xmotion.y, 1, 1)) && m != c->mon) {
+			detach(c);
+			detachstack(c);
+			arrangemon(c->mon);
+			c->mon = m;
+			c->tags = m->tagset[m->seltags];
+			attach(c);
+			attachstack(c);
+			selmon = m;
+		}
+
+		if (m == c->mon && m->showbar && ev.xmotion.y < m->bar->bh) ntag = get_bar_tag_by_x(ev.xmotion.x);
+		if (ntag > -1) tag(&(Arg){ .ui = ntag });
+		else {
+			focus(c);
+			if (nx != -9999) resize(c, nx, ny, c->w, c->h, 0);
+			arrangemon(c->mon);
+		}
 	}
+
+	c->beingmoved = 0;
+	
 	// fprintf(stderr, "placemouse: XSync\n");
 	XSync(dpy, False);
 }
