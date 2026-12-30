@@ -187,9 +187,6 @@ struct Bar {
 	int idx;
 	int showbar;
 	int topbar;
-	int external;
-	int borderpx;
-	int borderscheme;
 	int bx, by, bw, bh; /* bar geometry */
 	int w[MAX_BARRULES]; // width, array length == barrules, then use r index for lookup purposes
 	int x[MAX_BARRULES]; // x position, array length == ^
@@ -2965,9 +2962,9 @@ buttonpress(XEvent *e)
 					continue;
 				if (bar->x[r] <= ev->x && ev->x <= bar->x[r] + bar->w[r]) {
 					carg.x = ev->x - bar->x[r];
-					carg.y = ev->y - bar->borderpx;
+					carg.y = ev->y;
 					carg.w = bar->w[r];
-					carg.h = bar->bh - 2 * bar->borderpx;
+					carg.h = bar->bh;
 					click = br->clickfunc(bar, &arg, &carg);
 					if (click < 0)
 						return;
@@ -3064,10 +3061,6 @@ cleanupmon(Monitor *mon)
 		m->next = mon->next;
 	}
 	for (bar = mon->bar; bar; bar = mon->bar) {
-		if (!bar->external) {
-			XUnmapWindow(dpy, bar->win);
-			XDestroyWindow(dpy, bar->win);
-		}
 		mon->bar = bar->next;
 		if (systray && bar == systray->bar)
 			systray->bar = NULL;
@@ -3314,10 +3307,7 @@ createmon(void)
 		m->bar = bar;
 		istopbar = !istopbar;
 		bar->showbar = 1;
-		bar->external = 0;
-		bar->borderpx = 0;
-		bar->bh = bh + bar->borderpx * 2;
-		bar->borderscheme = SchemeNorm;
+		bar->bh = bh;
 	}
 
 	restoremonitorstate(m);
@@ -3406,26 +3396,21 @@ drawbars(void)
 void
 drawbarwin(Bar *bar)
 {
-	if (!bar || !bar->win || bar->external)
+	if (!bar || !bar->win)
 		return;
 	int r, w, total_drawn = 0;
 	int rx, lx, rw, lw; // bar size, split between left and right if a center module is added
 	const BarRule *br;
 
-	if (bar->borderpx) {
-		XSetForeground(drw->dpy, drw->gc, scheme[bar->borderscheme][ColBorder].pixel);
-		XFillRectangle(drw->dpy, drw->drawable, drw->gc, 0, 0, bar->bw, bar->bh);
-	}
-
 	BarArg warg = { 0 };
 	BarArg darg  = { 0 };
-	warg.h = bar->bh - 2 * bar->borderpx;
+	warg.h = bar->bh;
 
-	rw = lw = bar->bw - 2 * bar->borderpx;
-	rx = lx = bar->borderpx;
+	rw = lw = bar->bw;
+	rx = lx = 0;
 
 	drw_setscheme(drw, scheme[SchemeNorm]);
-	drw_rect(drw, lx, bar->borderpx, lw, bar->bh - 2 * bar->borderpx, 1, 1);
+	drw_rect(drw, lx, 0, lw, bar->bh, 1, 1);
 	for (r = 0; r < LENGTH(barrules); r++) {
 		br = &barrules[r];
 		if (br->bar != bar->idx || !br->widthfunc || (br->monitor == 'A' && bar->mon != selmon))
@@ -3501,8 +3486,8 @@ drawbarwin(Bar *bar)
 		}
 		bar->w[r] = w;
 		darg.x = bar->x[r];
-		darg.y = bar->borderpx;
-		darg.h = bar->bh - 2 * bar->borderpx;
+		darg.y = 0;
+		darg.h = bar->bh;
 		darg.w = bar->w[r];
 		if (br->drawfunc)
 			total_drawn += br->drawfunc(bar, &darg);
@@ -3977,9 +3962,9 @@ barhover(XEvent *e, Bar *bar)
 			continue;
 
 		barg.x = ev->x - bar->x[r];
-		barg.y = ev->y - bar->borderpx;
+		barg.y = ev->y;
 		barg.w = bar->w[r];
-		barg.h = bar->bh - 2 * bar->borderpx;
+		barg.h = bar->bh;
 
 		br->hoverfunc(bar, &barg, ev);
 		break;
@@ -5092,8 +5077,6 @@ updatebars(void)
 	XClassHint ch = {"dwm", "dwm"};
 	for (m = mons; m; m = m->next) {
 		for (bar = m->bar; bar; bar = bar->next) {
-			if (bar->external)
-				continue;
 			if (!bar->win) {
 				bar->win = XCreateWindow(dpy, root, bar->bx, bar->by, bar->bw, bar->bh, 0, DefaultDepth(dpy, screen),
 						CopyFromParent, DefaultVisual(dpy, screen),
