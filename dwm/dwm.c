@@ -596,7 +596,7 @@ static const char *nodecmd[]  = { "st", "-tNODE_REPL", "-g70x20", "-e", "node", 
 
 static const Layout layouts[] = {
 	/* symbol     arrange function      clr scheme */
-	{ "[ ] =",     tile,                 SchemeNorm },    /* first entry is default */
+	{ "[  ][]",     tile,               SchemeNorm },    /* first entry is default */
 	{ "><>",      NULL,                 SchemeUrg },    /* no layout function means floating behavior */
 	{ "[    ]",   monocle,              SchemeSel },
 };
