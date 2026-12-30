@@ -183,10 +183,6 @@ typedef struct Bar Bar;
 struct Bar {
 	Window win;
 	Monitor *mon;
-	Bar *next;
-	int idx;
-	int showbar;
-	int topbar;
 	int bx, by, bw, bh; /* bar geometry */
 	int w[MAX_BARRULES]; // width, array length == barrules, then use r index for lookup purposes
 	int x[MAX_BARRULES]; // x position, array length == ^
@@ -201,7 +197,6 @@ typedef struct {
 
 typedef struct {
 	int monitor;
-	int bar;
 	int alignment; // see bar alignment enum
 	int (*widthfunc)(Bar *bar, BarArg *a);
 	int (*drawfunc)(Bar *bar, BarArg *a);
@@ -448,7 +443,6 @@ static const unsigned int barhextra      = 10;   /* extra bar height to font hei
 static const unsigned int borderpx       = 2;   /* border pixel of windows */
 static const unsigned int snap           = 32;  /* snap pixel */
 static const int showbar                 = 1;   /* 0 means no bar */
-static const int topbar                  = 1;   /* 0 means bottom bar */
 static int floatposgrid_x                = 5;  /* float grid columns */
 static int floatposgrid_y                = 5;  /* float grid rows */
 static const int showsystray             = 1;   /* 0 means no systray */
@@ -612,15 +606,15 @@ static const Layout *layouts_swap[] = { &layouts[2], &layouts[0] };
  *    name - does nothing, intended for visual clue and for logging / debugging
  */
 static const BarRule barrules[] = {
-	/* monitor   bar    alignment         widthfunc                 drawfunc                clickfunc                hoverfunc                name */
-	{ -1,        0,     BAR_ALIGN_LEFT,   bar_ltsym_width,          bar_ltsym_draw,         bar_ltsym_click,         NULL,                    "layout" },
-	{ -1,        0,     BAR_ALIGN_LEFT,   bar_tags_width,           bar_tags_draw,          bar_tags_click,          NULL,                    "tags" },
-	{ 'A',       0,     BAR_ALIGN_RIGHT,  bar_bat_width,            bar_bat_draw,           bar_bat_click,           NULL,                    "bat" },
-	{ 'A',       0,     BAR_ALIGN_RIGHT,  bar_util_width,           bar_util_draw,          bar_util_click,          NULL,                    "bar_system_stats" },
-	{ 'A',       0,     BAR_ALIGN_RIGHT,  bar_audio_width,          bar_audio_draw,         bar_audio_click,         NULL,                    "bar_audio" },
-	{ 'A',       0,     BAR_ALIGN_RIGHT,  bar_time_width,           bar_time_draw,          bar_time_click,          NULL,                    "bar_time" },
-	{  0,        0,     BAR_ALIGN_RIGHT,  bar_systray_width,        bar_systray_draw,       bar_systray_click,       NULL,                    "systray" },
-	{ -1,        0,     BAR_ALIGN_NONE,   bar_wintitle_width,       bar_wintitle_draw,      bar_wintitle_click,      NULL,                    "wintitle" },
+	/* monitor     alignment         widthfunc                 drawfunc                clickfunc                hoverfunc                name */
+	{ -1,          BAR_ALIGN_LEFT,   bar_ltsym_width,          bar_ltsym_draw,         bar_ltsym_click,         NULL,                    "layout" },
+	{ -1,          BAR_ALIGN_LEFT,   bar_tags_width,           bar_tags_draw,          bar_tags_click,          NULL,                    "tags" },
+	{ 'A',         BAR_ALIGN_RIGHT,  bar_bat_width,            bar_bat_draw,           bar_bat_click,           NULL,                    "bat" },
+	{ 'A',         BAR_ALIGN_RIGHT,  bar_util_width,           bar_util_draw,          bar_util_click,          NULL,                    "bar_system_stats" },
+	{ 'A',         BAR_ALIGN_RIGHT,  bar_audio_width,          bar_audio_draw,         bar_audio_click,         NULL,                    "bar_audio" },
+	{ 'A',         BAR_ALIGN_RIGHT,  bar_time_width,           bar_time_draw,          bar_time_click,          NULL,                    "bar_time" },
+	{  0,          BAR_ALIGN_RIGHT,  bar_systray_width,        bar_systray_draw,       bar_systray_click,       NULL,                    "systray" },
+	{ -1,          BAR_ALIGN_NONE,   bar_wintitle_width,       bar_wintitle_draw,      bar_wintitle_click,      NULL,                    "wintitle" },
 };
 
 #define TAGKEYS(KEY,TAG) \
@@ -2934,7 +2928,6 @@ buttonpress(XEvent *e)
 	Arg arg = {0};
 	Client *c;
 	Monitor *m;
-	Bar *bar;
 	XButtonPressedEvent *ev = &e->xbutton;
 	const BarRule *br;
 	BarArg carg = { 0, 0, 0, 0 };
@@ -2952,26 +2945,23 @@ buttonpress(XEvent *e)
 		XSync(drw->dpy, False);
 	}
 
-	for (bar = selmon->bar; bar; bar = bar->next) {
-		if (ev->window == bar->win) {
-			for (r = 0; r < LENGTH(barrules); r++) {
-				br = &barrules[r];
-				if (br->bar != bar->idx || (br->monitor == 'A' && m != selmon) || br->clickfunc == NULL)
-					continue;
-				if (br->monitor != 'A' && br->monitor != -1 && br->monitor != bar->mon->num)
-					continue;
-				if (bar->x[r] <= ev->x && ev->x <= bar->x[r] + bar->w[r]) {
-					carg.x = ev->x - bar->x[r];
-					carg.y = ev->y;
-					carg.w = bar->w[r];
-					carg.h = bar->bh;
-					click = br->clickfunc(bar, &arg, &carg);
-					if (click < 0)
-						return;
-					break;
-				}
+	if (ev->window == m->bar->win) {
+		for (r = 0; r < LENGTH(barrules); r++) {
+			br = &barrules[r];
+			if ((br->monitor == 'A' && m != selmon) || br->clickfunc == NULL)
+				continue;
+			if (br->monitor != 'A' && br->monitor != -1 && br->monitor != m->bar->mon->num)
+				continue;
+			if (m->bar->x[r] <= ev->x && ev->x <= m->bar->x[r] + m->bar->w[r]) {
+				carg.x = ev->x - m->bar->x[r];
+				carg.y = ev->y;
+				carg.w = m->bar->w[r];
+				carg.h = m->bar->bh;
+				click = br->clickfunc(m->bar, &arg, &carg);
+				if (click < 0)
+					return;
+				break;
 			}
-			break;
 		}
 	}
 
@@ -3052,7 +3042,6 @@ void
 cleanupmon(Monitor *mon)
 {
 	Monitor *m;
-	Bar *bar;
 
 	if (mon == mons)
 		mons = mons->next;
@@ -3060,12 +3049,8 @@ cleanupmon(Monitor *mon)
 		for (m = mons; m && m->next != mon; m = m->next);
 		m->next = mon->next;
 	}
-	for (bar = mon->bar; bar; bar = mon->bar) {
-		mon->bar = bar->next;
-		if (systray && bar == systray->bar)
-			systray->bar = NULL;
-		free(bar);
-	}
+	if (systray && mon->bar == systray->bar) systray->bar = NULL;
+	free(mon->bar);
 	free(mon);
 }
 
@@ -3176,7 +3161,6 @@ void
 configurenotify(XEvent *e)
 {
 	Monitor *m;
-	Bar *bar;
 	Client *c;
 	XConfigureEvent *ev = &e->xconfigure;
 	int dirty;
@@ -3194,8 +3178,7 @@ configurenotify(XEvent *e)
 				for (c = m->clients; c; c = c->next)
 					if (c->isfullscreen)
 						resizeclient(c, m->mx, m->my, m->mw, m->mh);
-				for (bar = m->bar; bar; bar = bar->next)
-					XMoveResizeWindow(dpy, bar->win, bar->bx, bar->by, bar->bw, bar->bh);
+				XMoveResizeWindow(dpy, m->bar->win, m->bar->bx, m->bar->by, m->bar->bw, m->bar->bh);
 			}
 			arrange(NULL);
 			focus(NULL);
@@ -3275,10 +3258,7 @@ Monitor *
 createmon(void)
 {
 	Monitor *m, *mon;
-	int i, n, mi, max_bars = 2, istopbar = topbar;
-
-	const BarRule *br;
-	Bar *bar;
+	int mi;
 
 	m = ecalloc(1, sizeof(Monitor));
 	m->tagset[0] = m->tagset[1] = 1;
@@ -3290,25 +3270,9 @@ createmon(void)
 	m->lt[0] = &layouts[0];
 	m->lt[1] = &layouts[1 % LENGTH(layouts)];
 
-	/* Derive the number of bars for this monitor based on bar rules */
-	for (n = -1, i = 0; i < LENGTH(barrules); i++) {
-		br = &barrules[i];
-		if (br->monitor == 'A' || br->monitor == -1 || br->monitor == m->num)
-			n = MAX(br->bar, n);
-	}
-
-	m->bar = NULL;
-	for (i = 0; i <= n && i < max_bars; i++) {
-		bar = ecalloc(1, sizeof(Bar));
-		bar->mon = m;
-		bar->idx = i;
-		bar->next = m->bar;
-		bar->topbar = istopbar;
-		m->bar = bar;
-		istopbar = !istopbar;
-		bar->showbar = 1;
-		bar->bh = bh;
-	}
+	m->bar = ecalloc(1, sizeof(Bar));
+	m->bar->mon = m;
+	m->bar->bh = bh;
 
 	restoremonitorstate(m);
 
@@ -3378,11 +3342,7 @@ dirtomon(int dir)
 void
 drawbar(Monitor *m)
 {
-	Bar *bar;
-	
-	if (m->showbar)
-		for (bar = m->bar; bar; bar = bar->next)
-			drawbarwin(bar);
+	if (m->showbar) drawbarwin(m->bar);
 }
 
 void
@@ -3398,7 +3358,7 @@ drawbarwin(Bar *bar)
 {
 	if (!bar || !bar->win)
 		return;
-	int r, w, total_drawn = 0;
+	int r, w;
 	int rx, lx, rw, lw; // bar size, split between left and right if a center module is added
 	const BarRule *br;
 
@@ -3413,7 +3373,7 @@ drawbarwin(Bar *bar)
 	drw_rect(drw, lx, 0, lw, bar->bh, 1, 1);
 	for (r = 0; r < LENGTH(barrules); r++) {
 		br = &barrules[r];
-		if (br->bar != bar->idx || !br->widthfunc || (br->monitor == 'A' && bar->mon != selmon))
+		if (!br->widthfunc || (br->monitor == 'A' && bar->mon != selmon))
 			continue;
 		if (br->monitor != 'A' && br->monitor != -1 && br->monitor != bar->mon->num)
 			continue;
@@ -3489,24 +3449,10 @@ drawbarwin(Bar *bar)
 		darg.y = 0;
 		darg.h = bar->bh;
 		darg.w = bar->w[r];
-		if (br->drawfunc)
-			total_drawn += br->drawfunc(bar, &darg);
+		if (br->drawfunc) br->drawfunc(bar, &darg);
 	}
 
-	if (total_drawn == 0 && bar->showbar) {
-		bar->showbar = 0;
-		updatebarpos(bar->mon);
-		XMoveResizeWindow(dpy, bar->win, bar->bx, bar->by, bar->bw, bar->bh);
-		arrange(bar->mon);
-	}
-	else if (total_drawn > 0 && !bar->showbar) {
-		bar->showbar = 1;
-		updatebarpos(bar->mon);
-		XMoveResizeWindow(dpy, bar->win, bar->bx, bar->by, bar->bw, bar->bh);
-		drw_map(drw, bar->win, 0, 0, bar->bw, bar->bh);
-		arrange(bar->mon);
-	} else
-		drw_map(drw, bar->win, 0, 0, bar->bw, bar->bh);
+	drw_map(drw, bar->win, 0, 0, bar->bw, bar->bh);
 }
 
 void
@@ -3954,7 +3900,7 @@ barhover(XEvent *e, Bar *bar)
 
 	for (r = 0; r < LENGTH(barrules); r++) {
 		br = &barrules[r];
-		if (br->bar != bar->idx || (br->monitor == 'A' && m != selmon) || br->hoverfunc == NULL)
+		if ((br->monitor == 'A' && m != selmon) || br->hoverfunc == NULL)
 			continue;
 		if (br->monitor != 'A' && br->monitor != -1 && br->monitor != bar->mon->num)
 			continue;
@@ -3975,11 +3921,9 @@ Bar *
 wintobar(Window win)
 {
 	Monitor *m;
-	Bar *bar;
 	for (m = mons; m; m = m->next)
-		for (bar = m->bar; bar; bar = bar->next)
-			if (bar->win == win)
-				return bar;
+		if (m->bar->win == win)
+			return m->bar;
 	return NULL;
 }
 
@@ -4903,11 +4847,9 @@ tagmon(const Arg *arg)
 void
 togglebar(const Arg *arg)
 {
-	Bar *bar;
 	selmon->showbar = !selmon->showbar;
 	updatebarpos(selmon);
-	for (bar = selmon->bar; bar; bar = bar->next)
-		XMoveResizeWindow(dpy, bar->win, bar->bx, bar->by, bar->bw, bar->bh);
+	XMoveResizeWindow(dpy, selmon->bar->win, selmon->bar->bx, selmon->bar->by, selmon->bar->bw, selmon->bar->bh);
 	if (!selmon->showbar && systray)
 		XMoveWindow(dpy, systray->win, -32000, -32000);
 	arrange(selmon);
@@ -5067,7 +5009,6 @@ unmapnotify(XEvent *e)
 void
 updatebars(void)
 {
-	Bar *bar;
 	Monitor *m;
 	XSetWindowAttributes wa = {
 		.override_redirect = True,
@@ -5076,15 +5017,13 @@ updatebars(void)
 	};
 	XClassHint ch = {"dwm", "dwm"};
 	for (m = mons; m; m = m->next) {
-		for (bar = m->bar; bar; bar = bar->next) {
-			if (!bar->win) {
-				bar->win = XCreateWindow(dpy, root, bar->bx, bar->by, bar->bw, bar->bh, 0, DefaultDepth(dpy, screen),
-						CopyFromParent, DefaultVisual(dpy, screen),
-						CWOverrideRedirect|CWBackPixmap|CWEventMask, &wa);
-				XDefineCursor(dpy, bar->win, cursor[CurNormal]->cursor);
-				XMapRaised(dpy, bar->win);
-				XSetClassHint(dpy, bar->win, &ch);
-			}
+		if (!m->bar->win) {
+			m->bar->win = XCreateWindow(dpy, root, m->bar->bx, m->bar->by, m->bar->bw, m->bar->bh, 0, DefaultDepth(dpy, screen),
+					CopyFromParent, DefaultVisual(dpy, screen),
+					CWOverrideRedirect|CWBackPixmap|CWEventMask, &wa);
+			XDefineCursor(dpy, m->bar->win, cursor[CurNormal]->cursor);
+			XMapRaised(dpy, m->bar->win);
+			XSetClassHint(dpy, m->bar->win, &ch);
 		}
 	}
 }
@@ -5097,29 +5036,20 @@ updatebarpos(Monitor *m)
 	m->wy = m->my;
 	m->ww = m->mw;
 	m->wh = m->mh;
-	Bar *bar;
 	int y_pad = 0;
 	int x_pad = 0;
 
-	for (bar = m->bar; bar; bar = bar->next) {
-		bar->bx = m->wx + x_pad;
-		bar->bw = m->ww - 2 * x_pad;
-	}
+	m->bar->bx = m->wx + x_pad;
+	m->bar->bw = m->ww - 2 * x_pad;
 
-	for (bar = m->bar; bar; bar = bar->next)
-		if (!m->showbar || !bar->showbar)
-			bar->by = -bar->bh - y_pad;
-
-	if (!m->showbar)
+	if (!m->showbar) {
+		m->bar->by = -m->bar->bh - y_pad;
 		return;
-	for (bar = m->bar; bar; bar = bar->next) {
-		if (!bar->showbar)
-			continue;
-		if (bar->topbar)
-			m->wy = m->wy + bar->bh + y_pad;
-		m->wh -= y_pad + bar->bh;
-		bar->by = (bar->topbar ? m->wy - bar->bh : m->wy + m->wh);
 	}
+
+	m->wy = m->wy + m->bar->bh + y_pad;
+	m->wh -= y_pad + m->bar->bh;
+	m->bar->by = m->wy - m->bar->bh;
 }
 
 void
@@ -5294,14 +5224,12 @@ wintomon(Window w)
 	int x, y;
 	Client *c;
 	Monitor *m;
-	Bar *bar;
 
 	if (w == root && getrootptr(&x, &y))
 		return recttomon(x, y, 1, 1);
 	for (m = mons; m; m = m->next)
-		for (bar = m->bar; bar; bar = bar->next)
-			if (w == bar->win)
-				return m;
+		if (w == m->bar->win)
+			return m;
 	if ((c = wintoclient(w)))
 		return c->mon;
 	return selmon;
