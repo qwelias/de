@@ -683,13 +683,13 @@ static const Key keys[] = {
 static const Button buttons[] = {
 	/* click                event mask           button             function        argument */
 	{ ClkLtSymbol,          0,                     Button1,         swaplayout,     {.v = &layouts_swap } },
-	{ ClkWinTitle,          0,                     Button1,         moveorplace,    {.i = 1} },
+	{ ClkWinTitle,          0,                     Button1,         moveorplace,    {0} },
 	{ ClkWinTitle,          0,                     Button2,         killclient,     {0} },
 	{ ClkWinTitle,          0,                     Button3,         resizemouse,    {0} },
 	{ ClkWinTitle,          0,                     Button4,         focusstack,     {.i = -1, .v = &(int){ 1 } } },
 	{ ClkWinTitle,          0,                     Button5,         focusstack,     {.i = +1, .v = &(int){ 1 } } },
 	{ ClkClientWin,         Mod4Mask|Mod1Mask,     Button3,         spawn,          { .v = clicks } },
-	{ ClkClientWin,         Mod4Mask,              Button1,         moveorplace,    {.i = 1} },
+	{ ClkClientWin,         Mod4Mask,              Button1,         moveorplace,    {0} },
 	{ ClkClientWin,         Mod4Mask,              Button2,         killclient,     {0} },
 	{ ClkClientWin,         Mod4Mask,              Button3,         resizemouse,    {0} },
 	{ ClkClientWin,         Mod4Mask|ShiftMask,    Button1,         dragmfact,      {0} },
@@ -5400,9 +5400,6 @@ placemouse(const Arg *arg)
 	ocx = wa.x;
 	ocy = wa.y;
 
-	if (arg->i == 2) // warp cursor to client center
-		XWarpPointer(dpy, None, c->win, 0, 0, 0, 0, c->w / 2, c->h / 2);
-
 	if (!getrootptr(&x, &y))
 		return;
 
@@ -5429,13 +5426,8 @@ placemouse(const Arg *arg)
 			if ((m = recttomon(ev.xmotion.x, ev.xmotion.y, 1, 1)) && m != selmon)
 				selmon = m;
 
-			if (arg->i == 1) { // tiled position is relative to the client window center point
-				px = nx + wa.width / 2;
-				py = ny + wa.height / 2;
-			} else { // tiled position is relative to the mouse cursor
-				px = ev.xmotion.x;
-				py = ev.xmotion.y;
-			}
+			px = ev.xmotion.x;
+			py = ev.xmotion.y;
 
 			r = recttoclient(px, py, 1, 1, 0);
 
@@ -5449,13 +5441,12 @@ placemouse(const Arg *arg)
 				attachmode = 0; // below
 
 			if ((r && r != prevr) || (attachmode != prevattachmode)) {
+				fprintf(stderr, "placemouse: attachmode=%d, rname=%s\n", attachmode, r->name);
 				detachstack(c);
 				detach(c);
 				if (c->mon != r->mon) {
 					arrangemon(c->mon);
 					c->tags = r->mon->tagset[r->mon->seltags];
-					// fprintf(stderr, "placemouse: XSync\n");
-					XSync(dpy, False);
 				}
 
 				c->mon = r->mon;
@@ -5476,7 +5467,6 @@ placemouse(const Arg *arg)
 
 				attachstack(c);
 				arrangemon(r->mon);
-				// fprintf(stderr, "placemouse: XSync\n");
 				XSync(dpy, False);
 				prevr = r;
 				prevattachmode = attachmode;
@@ -5489,7 +5479,7 @@ placemouse(const Arg *arg)
 	if (!lasttime) {
 		togglefloating(NULL);
 	} else {
-		if ((m = recttomon(ev.xmotion.x, ev.xmotion.y, 1, 1)) && m != c->mon) {
+		if ((m = recttomon(px, py, 1, 1)) && m != c->mon) {
 			detach(c);
 			detachstack(c);
 			arrangemon(c->mon);
@@ -5500,7 +5490,7 @@ placemouse(const Arg *arg)
 			selmon = m;
 		}
 
-		if (m == c->mon && m->showbar && ev.xmotion.y < m->bar->bh) ntag = get_bar_tag_by_x(ev.xmotion.x);
+		if (m == c->mon && m->showbar && py < m->bar->bh) ntag = get_bar_tag_by_x(px);
 		if (ntag > -1) tag(&(Arg){ .ui = ntag });
 		else {
 			focus(c);
