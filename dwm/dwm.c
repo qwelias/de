@@ -3592,7 +3592,9 @@ focusstack(const Arg *arg)
 	if (c) {
 		focus(c);
 		restack(selmon);
-		if (!arg->v) XWarpPointer(dpy, None, c->win, 0, 0, 0, 0, c->w/2, c->h/2);
+		if (!arg->v && selmon->lt[selmon->sellt] != &layouts[2]) {
+			XWarpPointer(dpy, None, c->win, 0, 0, 0, 0, c->w/2, c->h/2);
+		}
 		// fprintf(stderr, "focusstack: XSync\n");
 		XSync(dpy, False);
 	}
