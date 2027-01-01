@@ -684,12 +684,12 @@ static const Key keys[] = {
 /* click can be ClkTagBar, ClkLtSymbol, ClkStatusText, ClkWinTitle, ClkClientWin, or ClkRootWin */
 static const Button buttons[] = {
 	/* click                event mask           button             function        argument */
-	{ ClkLtSymbol,          0,                     Button1,         swaplayout,     {.v = &layouts_swap } },
+	{ ClkLtSymbol,          0,                     Button1,         swaplayout,     { .v = &layouts_swap, .i = 1 } },
 	{ ClkWinTitle,          0,                     Button1,         moveorplace,    {0} },
 	{ ClkWinTitle,          0,                     Button2,         killclient,     {0} },
 	{ ClkWinTitle,          0,                     Button3,         resizemouse,    {0} },
-	{ ClkWinTitle,          0,                     Button4,         focusstack,     {.i = -1, .v = &(int){ 1 } } },
-	{ ClkWinTitle,          0,                     Button5,         focusstack,     {.i = +1, .v = &(int){ 1 } } },
+	{ ClkWinTitle,          0,                     Button4,         focusstack,     { .i = -1, .v = &(int){ 1 } } },
+	{ ClkWinTitle,          0,                     Button5,         focusstack,     { .i = +1, .v = &(int){ 1 } } },
 	{ ClkClientWin,         Mod4Mask|Mod1Mask,     Button3,         spawn,          { .v = clicks } },
 	{ ClkClientWin,         Mod4Mask,              Button1,         moveorplace,    {0} },
 	{ ClkClientWin,         Mod4Mask,              Button2,         killclient,     {0} },
@@ -2876,9 +2876,9 @@ swaplayout(const Arg *arg)
 	if (!ls[0] || !ls[1]) return;
 
 	if (selmon->lt[selmon->sellt] != ls[0]) {
-		setlayout(&(const Arg){ .v=ls[0] });
+		setlayout(&(const Arg){ .v=ls[0], .i = arg->i });
 	} else {
-		setlayout(&(const Arg){ .v=ls[1] });
+		setlayout(&(const Arg){ .v=ls[1], .i = arg->i });
 	}
 }
 
@@ -4477,7 +4477,7 @@ setlayout(const Arg *arg)
 
 	if (selmon->sel) {
 		arrange(selmon->sel->mon);
-		if (selmon->lt[selmon->sellt]->arrange != monocle) {
+		if (!arg->i && selmon->lt[selmon->sellt]->arrange != monocle && nexttiled(selmon->sel->next)) {
 			ptr_on_client(selmon->sel);
 		}
 	} else {
