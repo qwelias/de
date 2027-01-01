@@ -760,6 +760,10 @@ ecalloc(size_t nmemb, size_t size)
 		die("calloc:");
 	return p;
 }
+
+void ptr_on_client(Client *c) {
+	XWarpPointer(dpy, None, c->win, 0, 0, 0, 0, c->w/2, c->h/2);
+}
 #pragma endregion util
 
 #pragma region drw
@@ -1703,7 +1707,7 @@ floatpos(const Arg *arg)
 	resizeclient(c, c->x, c->y, c->w, c->h);
 
 	XRaiseWindow(dpy, c->win);
-	XWarpPointer(dpy, None, c->win, 0, 0, 0, 0, c->w/2, c->h/2);
+	ptr_on_client(c);
 	XSync(dpy, False);
 }
 #pragma endregion floatpos
@@ -3592,8 +3596,8 @@ focusstack(const Arg *arg)
 	if (c) {
 		focus(c);
 		restack(selmon);
-		if (!arg->v && selmon->lt[selmon->sellt] != &layouts[2]) {
-			XWarpPointer(dpy, None, c->win, 0, 0, 0, 0, c->w/2, c->h/2);
+		if (!arg->v && selmon->lt[selmon->sellt]->arrange != monocle) {
+			ptr_on_client(c);
 		}
 		// fprintf(stderr, "focusstack: XSync\n");
 		XSync(dpy, False);
@@ -4473,6 +4477,9 @@ setlayout(const Arg *arg)
 
 	if (selmon->sel) {
 		arrange(selmon->sel->mon);
+		if (selmon->lt[selmon->sellt]->arrange != monocle) {
+			ptr_on_client(selmon->sel);
+		}
 	} else {
 		drawbar(selmon);
 	}
@@ -5214,7 +5221,7 @@ view(const Arg *arg)
 	arrange(selmon);
 	focus(NULL);
 	if (selmon->sel && !arg->v) {
-		XWarpPointer(dpy, None, selmon->sel->win, 0, 0, 0, 0, selmon->sel->w/2, selmon->sel->h/2);
+		ptr_on_client(selmon->sel);
 	}
 	drawbars();
 	// fprintf(stderr, "view: XSync\n");
@@ -5297,7 +5304,7 @@ zoom(const Arg *arg)
 	if (!c->mon->lt[c->mon->sellt]->arrange || c->isfloating) return;
 
 	pop(c);
-	XWarpPointer(dpy, None, c->win, 0, 0, 0, 0, c->w/2, c->h/2);
+	ptr_on_client(c);
 	// fprintf(stderr, "zoom: XSync\n");
 	XSync(dpy, False);
 }
