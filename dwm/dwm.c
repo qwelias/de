@@ -4477,7 +4477,11 @@ setlayout(const Arg *arg)
 
 	if (selmon->sel) {
 		arrange(selmon->sel->mon);
-		if (!arg->i && selmon->lt[selmon->sellt]->arrange != monocle && nexttiled(selmon->sel->next)) {
+		if (
+			!arg->i && // not mouse click
+			selmon->lt[selmon->sellt]->arrange != monocle &&
+			nexttiled(selmon->sel->next)
+		) {
 			ptr_on_client(selmon->sel);
 		}
 	} else {
@@ -5220,7 +5224,12 @@ view(const Arg *arg)
 		selmon->tagset[selmon->seltags] = arg->ui & TAGMASK;
 	arrange(selmon);
 	focus(NULL);
-	if (selmon->sel && !arg->v) {
+	if (
+		!arg->v && // not mouse click
+		selmon->lt[selmon->sellt]->arrange != monocle &&
+		selmon->sel &&
+		nexttiled(selmon->sel->next)
+	) {
 		ptr_on_client(selmon->sel);
 	}
 	drawbars();
