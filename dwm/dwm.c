@@ -176,6 +176,7 @@ typedef struct {
 	unsigned int ui;
 	float f;
 	const void *v;
+	char trigger;
 } Arg;
 
 typedef struct Monitor Monitor;
@@ -681,21 +682,21 @@ static const Key keys[] = {
 /* click can be ClkTagBar, ClkLtSymbol, ClkStatusText, ClkWinTitle, ClkClientWin, or ClkRootWin */
 static const Button buttons[] = {
 	/* click                event mask           button             function        argument */
-	{ ClkLtSymbol,          0,                     Button1,         swaplayout,     { .v = &layouts_swap, .i = 1 } },
+	{ ClkLtSymbol,          0,                     Button1,         swaplayout,     { .v = &layouts_swap, .trigger = 'm' } },
 	{ ClkWinTitle,          0,                     Button1,         moveorplace,    {0} },
 	{ ClkWinTitle,          0,                     Button2,         killclient,     {0} },
 	{ ClkWinTitle,          0,                     Button3,         resizemouse,    {0} },
-	{ ClkWinTitle,          0,                     Button4,         focusstack,     { .i = -1, .v = &(int){ 1 } } },
-	{ ClkWinTitle,          0,                     Button5,         focusstack,     { .i = +1, .v = &(int){ 1 } } },
+	{ ClkWinTitle,          0,                     Button4,         focusstack,     { .i = -1, .trigger = 'm' } },
+	{ ClkWinTitle,          0,                     Button5,         focusstack,     { .i = +1, .trigger = 'm' } },
 	{ ClkClientWin,         Mod4Mask|Mod1Mask,     Button3,         spawn,          { .v = clicks } },
 	{ ClkClientWin,         Mod4Mask,              Button1,         moveorplace,    {0} },
 	{ ClkClientWin,         Mod4Mask,              Button2,         killclient,     {0} },
 	{ ClkClientWin,         Mod4Mask,              Button3,         resizemouse,    {0} },
 	{ ClkClientWin,         Mod4Mask|ShiftMask,    Button1,         dragmfact,      {0} },
-	{ ClkTagBar,            0,                     Button1,         view,           { .i = 0, .v = &(int){ 1 } } },
+	{ ClkTagBar,            0,                     Button1,         view,           { .i = 0, .trigger = 'm' } },
 	{ ClkTagBar,            0,                     Button3,         toggleview,     {0} },
-	{ ClkTagBar,            0,                     Button4,         shiftview,      { .i = -1, .v = &(int){ 1 } } },
-	{ ClkTagBar,            0,                     Button5,         shiftview,      { .i = +1, .v = &(int){ 1 } } },
+	{ ClkTagBar,            0,                     Button4,         shiftview,      { .i = -1, .trigger = 'm' } },
+	{ ClkTagBar,            0,                     Button5,         shiftview,      { .i = +1, .trigger = 'm' } },
 	{ ClkTagBar,            ShiftMask,             Button4,         shifttag,       { .i = -1 } },
 	{ ClkTagBar,            ShiftMask,             Button5,         shifttag,       { .i = +1 } },
 	{ ClkTagBar,            Mod4Mask,              Button1,         tag,            {0} },
@@ -2624,6 +2625,7 @@ shift(const Arg *arg, int clients)
 	unsigned int tagmask = 0;
 
 	shifted.ui = selmon->tagset[selmon->seltags];
+	shifted.trigger = arg->trigger;
 
 	for (c = selmon->clients; c && clients; c = c->next) {
 		if (c == selmon->sel)
@@ -2663,14 +2665,13 @@ shiftview(const Arg *arg)
 		// fprintf(stderr, "shiftview: ctags %d \n", ctags);
 		for (c = selmon->clients; c; c = c->next) {
 			if (c->tags & ctags) {
-				next.v = arg->v;
 				view(&next);
 				return;
 			}
 		}
 		i += incr;
 		// fprintf(stderr, "shiftview: i %d \n", i);
-		next = shift(&(Arg){ .i = i }, 0);
+		next = shift(&(Arg){ .i = i, .trigger = arg->trigger }, 0);
 	} while (next.ui != shifted.ui);
 	view(&shifted);
 }
@@ -2684,9 +2685,9 @@ swaplayout(const Arg *arg)
 	if (!ls[0] || !ls[1]) return;
 
 	if (selmon->lt[selmon->sellt] != ls[0]) {
-		setlayout(&(const Arg){ .v=ls[0], .i = arg->i });
+		setlayout(&(const Arg){ .v=ls[0], .trigger = arg->trigger });
 	} else {
-		setlayout(&(const Arg){ .v=ls[1], .i = arg->i });
+		setlayout(&(const Arg){ .v=ls[1], .trigger = arg->trigger });
 	}
 }
 
@@ -2785,6 +2786,7 @@ buttonpress(XEvent *e)
 	BarArg carg = { 0, 0, 0, 0 };
 	click = ClkRootWin;
 	arg.i = ev->button;
+	arg.trigger = 'm';
 
 	/* focus monitor if necessary */
 	if ((m = wintomon(ev->window)) && m != selmon
@@ -2820,7 +2822,6 @@ buttonpress(XEvent *e)
 	if (click == ClkRootWin && (c = wintoclient(ev->window))) {
 		focus(c);
 		restack(selmon);
-		// fprintf(stderr, "buttonpress: XSync\n");
 		XSync(dpy, False);
 		XAllowEvents(dpy, ReplayPointer, CurrentTime);
 		click = ClkClientWin;
@@ -2833,9 +2834,9 @@ buttonpress(XEvent *e)
 			buttons[i].button == ev->button &&
 			CLEANMASK(buttons[i].mask) == CLEANMASK(ev->state)
 		) {
-			if (click == ClkTagBar && buttons[i].arg.i == 0) arg.v = buttons[i].arg.v;
-			else arg = buttons[i].arg;
-			buttons[i].func(&arg);
+			// bar_tags_click configured arg earlier
+			if (click == ClkTagBar && buttons[i].arg.i == 0) buttons[i].func(&arg);
+			else buttons[i].func(&buttons[i].arg);
 		}
 	}
 }
@@ -3426,7 +3427,7 @@ focusstack(const Arg *arg)
 				if (ISVISIBLE(i))
 					c = i;
 	}
-	if (c) {
+	if (c && c != selmon->sel) {
 		focus(c);
 		restack(selmon);
 		if (!arg->v && selmon->lt[selmon->sellt]->arrange != monocle) {
@@ -3853,7 +3854,7 @@ movemouse(const Arg *arg)
 				ny = selmon->wy + selmon->wh - c->h;
 			if (!c->isfloating && selmon->lt[selmon->sellt]->arrange
 			&& (abs(nx - c->x) > snap || abs(ny - c->y) > snap)) {
-				togglefloating(NULL);
+				togglefloating(&((Arg) { .trigger = 'm' }));
 			}
 			if (!selmon->lt[selmon->sellt]->arrange || c->isfloating) {
 				resize(c, nx, ny, c->w, c->h, 1);
@@ -3872,7 +3873,7 @@ movemouse(const Arg *arg)
 	ignoreconfigurerequests = 0;
 	
 	if (!lasttime) {
-		togglefloating(NULL);
+		togglefloating(&((Arg) { .trigger = 'm' }));
 	}
 	XSync(dpy, False);
 }
@@ -4085,7 +4086,7 @@ resizemouse(const Arg *arg)
 			{
 				if (!c->isfloating && selmon->lt[selmon->sellt]->arrange
 				&& (abs(nw - c->w) > snap || abs(nh - c->h) > snap)) {
-					togglefloating(NULL);
+					togglefloating(&((Arg) { .trigger = 'm' }));
 				}
 			}
 			if (!selmon->lt[selmon->sellt]->arrange || c->isfloating) {
@@ -4311,7 +4312,7 @@ setlayout(const Arg *arg)
 	if (selmon->sel) {
 		arrange(selmon->sel->mon);
 		if (
-			!arg->i && // not mouse click
+			arg->trigger != 'm' &&
 			selmon->lt[selmon->sellt]->arrange != monocle &&
 			nexttiled(selmon->sel->next)
 		) {
@@ -4320,7 +4321,6 @@ setlayout(const Arg *arg)
 	} else {
 		drawbar(selmon);
 	}
-	// fprintf(stderr, "setlayout: XSync\n");
 	XSync(drw->dpy, False);
 }
 
@@ -4721,8 +4721,6 @@ void
 togglefloating(const Arg *arg)
 {
 	Client *c = selmon->sel;
-	if (arg && arg->v)
-		c = (Client*)arg->v;
 	if (!c)
 		return;
 	if (c->isfullscreen) /* no support for fullscreen windows */
@@ -4737,7 +4735,13 @@ togglefloating(const Arg *arg)
 		resize(c, c->x, c->y, c->w, c->h, 0);
 	}
 	arrange(c->mon);
-	// ptr_on_client(c);
+	if (arg &&
+		arg->trigger != 'm' &&
+		selmon->lt[selmon->sellt]->arrange != monocle &&
+		nexttiled(c->next)
+	) {
+		ptr_on_client(c);
+	}
 	XSync(dpy, False);
 }
 
@@ -5058,7 +5062,7 @@ view(const Arg *arg)
 	arrange(selmon);
 	focus(NULL);
 	if (
-		!arg->v && // not mouse click
+		arg->trigger != 'm' &&
 		selmon->lt[selmon->sellt]->arrange != monocle &&
 		selmon->sel &&
 		nexttiled(selmon->sel->next)
@@ -5327,7 +5331,7 @@ placemouse(const Arg *arg)
 	XUngrabPointer(dpy, CurrentTime);
 
 	if (!lasttime) {
-		togglefloating(NULL);
+		togglefloating(&((Arg) { .trigger = 'm' }));
 	} else {
 		if ((m = recttomon(px, py, 1, 1)) && m != c->mon) {
 			detach(c);
